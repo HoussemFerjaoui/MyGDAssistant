@@ -1,0 +1,263 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MINHOOK_REPO: https://github.com/TsudaKageyu/minhook
+  MINHOOK_TAG: v1.3.4
+  MINHOOK_COMMIT: c3fcafdc10146beb5919319d0683e44e3c30d537
+  IMGUI_REPO: https://github.com/ocornut/imgui
+  IMGUI_TAG: v1.93.1
+  IMGUI_COMMIT: 1ddd7ee13d12cf2663ca175141e38398fab39711
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan the checked-out tree and fetched Git history
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Report counts only. Do not copy author or committer addresses into the logs.
+          unmasked=$(git log --all --format='%ae%n%ce' | awk 'NF && tolower($0) !~ /(^noreply@github[.]com$|@users[.]noreply[.]github[.]com$)/ { n++ } END { print n+0 }')
+          echo "Non-masked email fields in Git history: $unmasked"
+          if [ "$unmasked" -gt 0 ]; then
+            echo "::warning::Review commit identity privacy before sharing this repository."
+          fi
+          scanner="$RUNNER_TEMP/release-scanner"
+          git init -q "$scanner"
+          git -C "$scanner" fetch -q --depth=1 https://github.com/gitleaks/gitleaks.git 4fb43823ef3d152d239e92d7d5cb04783b548062
+          git -C "$scanner" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$scanner" rev-parse HEAD)" = 4fb43823ef3d152d239e92d7d5cb04783b548062
+          (cd "$scanner" && go build -mod=readonly -o "$RUNNER_TEMP/gitleaks" .)
+          echo "Commits in the fetched refs: $(git rev-list --all --count)"
+          echo "Local and remote refs: $(git for-each-ref --format='%(objectname)' | wc -l)"
+          scan() {
+            label="$1"
+            shift
+            report="$RUNNER_TEMP/$label.json"
+            result=0
+            "$RUNNER_TEMP/gitleaks" "$@" --redact=100 --exit-code=42 --no-banner --report-format=json --report-path="$report" || result=$?
+            # Retain the raw scanner verdict. Only the reviewed keyboard enum comparison in the
+            # pinned upstream blob may pass, in both the source tree and each reported commit.
+            if [ "$result" = 42 ] && [ "$label" != messages ] && jq -e '
+              length > 0 and all(.[];
+                .RuleID == "generic-api-key" and .StartLine == 4605 and
+                (.File == "src/ThirdParty/imgui/imgui.cpp" or .File == "./src/ThirdParty/imgui/imgui.cpp")
+              )' "$report" >/dev/null; then
+              if [ "$label" = history ]; then
+                while read -r revision; do
+                  [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+                  test "$(git rev-parse "$revision:src/ThirdParty/imgui/imgui.cpp")" = "$imgui"
+                done < <(jq -r '.[].Commit' "$report")
+              fi
+              echo "$label verified the known ImGui keypad match in the official file"
+              return 0
+            fi
+            if [ "$result" != 0 ]; then
+              failed=1
+              if [ -f "$report" ]; then
+                jq -r --arg label "$label" '.[] | [$label, .RuleID, (.File | split("/") | last), .StartLine, (.Commit[:8] // "")] | @tsv' "$report" | head -50
+              fi
+            fi
+          }
+          imgui=a6130a1ac3cb995131cf955c853eba5f745dae9f
+          test "$(git hash-object src/ThirdParty/imgui/imgui.cpp)" = "$imgui"
+          failed=0
+          scan current dir .
+          scan history git --log-opts="--all" .
+          git log --all --format='%B' > "$RUNNER_TEMP/messages"
+          scan messages stdin < "$RUNNER_TEMP/messages"
+          exit "$failed"
+
+  build:
+    needs: audit
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check the source boundary
+        run: ./scripts/check-release.ps1 -SourceOnly
+
+      - name: Check bundled MinHook against the official release
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $official = Join-Path $env:RUNNER_TEMP 'minhook-upstream'
+          git -c core.autocrlf=false clone --quiet --depth 1 --branch $env:MINHOOK_TAG $env:MINHOOK_REPO $official
+          if ($LASTEXITCODE -ne 0) { throw 'Cloning MinHook failed.' }
+          $head = (git -C $official rev-parse HEAD).Trim()
+          if ($head -ne $env:MINHOOK_COMMIT) { throw "MinHook tag no longer points at the expected commit: $head" }
+          $vendored = (Resolve-Path 'src\ThirdParty\minhook').Path
+          $files = Get-ChildItem -LiteralPath $vendored -Recurse -File
+          if ($files.Count -lt 10) { throw 'Bundled MinHook folder looks incomplete.' }
+          foreach ($file in $files) {
+            $relative = $file.FullName.Substring($vendored.Length + 1)
+            $other = Join-Path $official $relative
+            if (-not (Test-Path -LiteralPath $other)) { throw "Bundled MinHook file is not in the official release: $relative" }
+            $a = [IO.File]::ReadAllText($file.FullName).Replace("`r`n", "`n")
+            $b = [IO.File]::ReadAllText($other).Replace("`r`n", "`n")
+            if ($a -cne $b) { throw "Bundled MinHook file differs from the official release: $relative" }
+          }
+          Write-Host "MinHook: $($files.Count) bundled files match the official $($env:MINHOOK_TAG) release."
+
+      - name: Check bundled Dear ImGui against the official release
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $official = Join-Path $env:RUNNER_TEMP 'imgui-upstream'
+          git -c core.autocrlf=false clone --quiet --depth 1 --branch $env:IMGUI_TAG $env:IMGUI_REPO $official
+          if ($LASTEXITCODE -ne 0) { throw 'Cloning Dear ImGui failed.' }
+          $head = (git -C $official rev-parse HEAD).Trim()
+          if ($head -ne $env:IMGUI_COMMIT) { throw "Dear ImGui tag no longer points at the expected commit: $head" }
+          $vendored = (Resolve-Path 'src\ThirdParty\imgui').Path
+          $files = Get-ChildItem -LiteralPath $vendored -Recurse -File
+          if ($files.Count -lt 15) { throw 'Bundled Dear ImGui folder looks incomplete.' }
+          foreach ($file in $files) {
+            $relative = $file.FullName.Substring($vendored.Length + 1)
+            $other = Join-Path $official $relative
+            if (-not (Test-Path -LiteralPath $other)) { throw "Bundled Dear ImGui file is not in the official release: $relative" }
+            $a = [IO.File]::ReadAllText($file.FullName).Replace("`r`n", "`n")
+            $b = [IO.File]::ReadAllText($other).Replace("`r`n", "`n")
+            if ($a -cne $b) { throw "Bundled Dear ImGui file differs from the official release: $relative" }
+          }
+          Write-Host "Dear ImGui: $($files.Count) bundled files match the official $($env:IMGUI_TAG) release."
+
+      - name: Prepare the toolchain
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual Studio C++ tools were not found on this runner.' }
+          # scripts/build.ps1 prefers an SDK in .tools\dotnet-sdk. An isolated .NET 8 SDK there carries its
+          # own reference and launcher packs, so NuGet.Config can keep every package feed switched off.
+          $installer = Join-Path $env:RUNNER_TEMP 'dotnet-install.ps1'
+          Invoke-WebRequest -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $installer
+          $sdkDir = Join-Path (Get-Location).Path '.tools\dotnet-sdk'
+          & $installer -Channel 8.0 -InstallDir $sdkDir -NoPath
+          $dotnet = Join-Path $sdkDir 'dotnet.exe'
+          if (-not (Test-Path -LiteralPath $dotnet)) { throw '.NET 8 SDK install failed.' }
+          $out = Join-Path $env:RUNNER_TEMP 'out'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          @(
+            "commit: $($env:GITHUB_SHA) ($($env:GITHUB_REF_NAME))"
+            "runner image: $($env:ImageOS) $($env:ImageVersion)"
+            "visual studio: $(& $vswhere -latest -products * -property catalog_productDisplayVersion) at $vs"
+            "msvc toolset: $((Get-Content -LiteralPath (Join-Path $vs 'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt')).Trim())"
+            "dotnet sdk: $(& $dotnet --version)"
+            "workflow run: $($env:GITHUB_SERVER_URL)/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)"
+          ) | Tee-Object -FilePath (Join-Path $out 'build-info.txt')
+
+      - name: Build
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # -SkipTests: the script's own test stage needs an installed copy of the game.
+          # The native unit tests run in a later step.
+          ./scripts/build.ps1 -SkipTests
+          $status = git status --porcelain --untracked-files=no
+          if ($status) { throw "The build modified tracked source files:`n$status" }
+
+      - name: Collect both packages and hashes
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'out'
+          $zips = @(Get-ChildItem -LiteralPath build -Filter 'MyGDAssistant-v*-win-x64.zip')
+          if ($zips.Count -ne 1) { throw "Expected exactly one x64 package in build\, found $($zips.Count)." }
+          $sources = @(Get-ChildItem -LiteralPath build -Filter 'MyGDAssistant-v*-source.zip')
+          if ($sources.Count -ne 1) { throw "Missing matching source archive." }
+          ./scripts/check-release.ps1
+          $lines = foreach ($zip in @($zips[0], $sources[0])) {
+            Copy-Item -LiteralPath $zip.FullName -Destination $out
+            "$((Get-FileHash -Algorithm SHA256 -LiteralPath $zip.FullName).Hash.ToLower())  $($zip.Name)"
+          }
+          $lines | Tee-Object -FilePath (Join-Path $out 'SHA256SUMS.txt')
+
+      - name: Run the native unit tests
+        id: nativetests
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = Join-Path $env:RUNNER_TEMP 'out'
+          $tests = @(Get-ChildItem -LiteralPath 'build_native-x64' -Filter '*Tests.exe' | Sort-Object Name)
+          if ($tests.Count -lt 18) { throw 'Expected the complete native test suite.' }
+          $failed = 0
+          $results = @()
+          foreach ($test in $tests) {
+            & $test.FullName 2>&1 | Out-File -FilePath (Join-Path $out "test-$($test.BaseName).log")
+            $code = $LASTEXITCODE
+            if ($code -ne 0) { $failed++ }
+            $results += "$($test.BaseName) exit=$code"
+          }
+          $results | Tee-Object -FilePath (Join-Path $out 'native-tests.txt')
+          if ($failed -gt 0) { throw "$failed native test(s) failed." }
+
+      - name: Run the managed tests that need no installed game
+        id: managedtests
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Runs after the package was collected, so nothing built here can end up in it.
+          # The suite's later half reads an installed game; --no-game stops before it.
+          $root = (Get-Location).Path
+          $out = Join-Path $env:RUNNER_TEMP 'out'
+          $dotnet = Join-Path $root '.tools\dotnet-sdk\dotnet.exe'
+          # Same environment scripts/build.ps1 gives its own test stage.
+          $env:DOTNET_CLI_HOME = Join-Path $root '.dotnet-home'
+          $env:APPDATA = Join-Path $root '.dotnet-home\AppData\Roaming'
+          $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
+          $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+          $project = Join-Path $root 'src\GrimDawnCompanion.Tests\GrimDawnCompanion.Tests.csproj'
+          & $dotnet restore $project -p:Platform=x64
+          if ($LASTEXITCODE -ne 0) { throw 'Managed test restore failed.' }
+          & $dotnet build $project -c Release -p:Platform=x64 --no-restore
+          if ($LASTEXITCODE -ne 0) { throw 'Managed test build failed.' }
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $out 'managed-tests.log'
+          & $dotnet (Join-Path $root 'src\GrimDawnCompanion.Tests\bin\x64\Release\net8.0-windows\GrimDawnCompanion.Tests.dll') $root --no-game 2>&1 |
+            Out-File -FilePath $log
+          $code = $LASTEXITCODE
+          Get-Content -LiteralPath $log | Select-Object -Last 12
+          if ($code -ne 0) { throw "Managed tests failed with exit code $code." }
+
+      - name: Fail if native tests failed
+        if: steps.nativetests.outcome == 'failure'
+        run: |
+          Get-Content (Join-Path $env:RUNNER_TEMP 'out\native-tests.txt')
+          throw 'Native unit tests did not all pass; treat this build as unverified.'
+
+      - name: Fail if managed tests failed
+        if: steps.managedtests.outcome == 'failure'
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'out\managed-tests.log'
+          if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | Select-Object -Last 40 }
+          throw 'Managed tests did not all pass; treat this build as unverified.'
+
+      - name: Upload verified packages only
+        if: success() && steps.nativetests.outcome == 'success' && steps.managedtests.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: MyGDAssistant-win-x64-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/out/MyGDAssistant-v*-win-x64.zip
+            ${{ runner.temp }}/out/MyGDAssistant-v*-source.zip
+            ${{ runner.temp }}/out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

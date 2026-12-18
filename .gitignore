@@ -1,0 +1,74 @@
+# Local build output and toolchains
+**/bin/
+**/obj/
+/build/
+/build_native/
+/build_native-*/
+/build_test/
+/.tools/
+/.dotnet-home/
+/.vs/
+*.user
+*.suo
+
+# Generated game data, local research, reference checkouts and test artifacts.
+# Keep these locally; do not distribute them in the public repository.
+/src/GrimDawnCompanion.App/Data/
+**/catalog.json
+**/catalog.json.new
+/.catalog_work/
+/catalog_work/
+/.research/
+/.researchbase/
+/research/
+/researchbase/
+/.tmp/
+/tmp/
+/output/
+/devotion_raw_*.json
+*.arz
+*.arc
+*.dbr
+*.gdc
+*.gst
+*.gsh
+*.dmp
+*.log
+
+# Local secrets / signing credentials (public certificates can be reviewed separately)
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+
+# Publish only the current guides. Historical notes and drafts stay local.
+/docs/*
+!/docs/user-guide.md
+!/docs/developer-guide.md
+# Private workspace files, captures and local databases
+/.beads/
+/.dolt/
+/.hcom/
+/.codex/
+/.claude/
+/tools/local/
+*.sqlite*
+*.db
+*.bak
+*.tmp
+*.pem
+*.ppk
+*.kdbx
+*.userprefs
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.pdb
+*.dmp
+*.exe
+*.dll
+*.gsh.bak
+*.gst.bak
+*.gdc.bak

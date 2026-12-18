@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <StartupObject>GrimDawnCompanion.App.McpStartup</StartupObject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Platforms>x64;x86</Platforms>
+    <PlatformTarget>$(Platform)</PlatformTarget>
+    <AssemblyName>MyGDAssistant</AssemblyName>
+    <Version>1.0.0</Version>
+    <Product>MyGDAssistant</Product>
+    <Authors>MyGDAssistant contributors</Authors>
+    <Company>MyGDAssistant</Company>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('Assets\MyGDAssistant.ico')">Assets\MyGDAssistant.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\LICENSE;..\..\COPYRIGHT.md;..\..\THIRD-PARTY-NOTICES.md">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\ThirdParty\minhook\LICENSE.txt" Link="MINHOOK-LICENSE.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\ThirdParty\imgui\LICENSE.txt" Link="IMGUI-LICENSE.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <ProjectReference Include="..\GrimDawnCompanion.Core\GrimDawnCompanion.Core.csproj" />
+    <Resource Include="Assets\Fonts\PirataOne-Regular.ttf" />
+    <Content Include="Assets\Fonts\OFL.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <!-- Generated game data must never be embedded or distributed. -->
+    <None Remove="Data\**" />
+    <Content Remove="Data\**" />
+    <Resource Remove="Data\**" />
+    <EmbeddedResource Remove="Data\**" />
+  </ItemGroup>
+</Project>

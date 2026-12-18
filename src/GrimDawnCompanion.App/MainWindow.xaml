@@ -1,0 +1,868 @@
+<Window x:Class="GrimDawnCompanion.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:GrimDawnCompanion.App"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        Title="MyGDAssistant" Width="1380" Height="860" MinWidth="1080" MinHeight="680"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource AppBackground}"
+        UseLayoutRounding="True" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextOptions.TextFormattingMode="Display" WindowStyle="None" ResizeMode="CanResize" StateChanged="WindowStateChanged">
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+
+    <Border Grid.Row="0" Background="#0C1824" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+          <Viewbox Width="24" Height="24" IsHitTestVisible="False">
+            <Canvas Width="24" Height="24">
+              <Ellipse Canvas.Left="3.2" Canvas.Top="3.2" Width="17.6" Height="17.6" Stroke="#54B9B9" StrokeThickness="1.15"/>
+              <Path Fill="#F9D492" Data="M12,0 L15.7,12 L12,10 8.3,12 Z M0,12 L7.9,10 7.4,12 7.9,14 Z M24,12 L16.1,10 16.6,12 16.1,14 Z"/>
+              <Path Fill="#57DAD0" Data="M12,24 L8.3,12 12,14 15.7,12 Z"/>
+              <Path Fill="#FFF2D7" Data="M12,0 L12,10 8.3,12 Z M12,10 L14,12 12,14 10,12 Z"/>
+            </Canvas>
+          </Viewbox>
+          <TextBlock Text="MyGDAssistant" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+          <TextBlock x:Name="SidebarVersionText" Text="{x:Static local:AppVersion.Display}" Foreground="{StaticResource SecondaryText}" VerticalAlignment="Center" FontSize="11" Margin="10,1,0,0"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="RadarStatusButton" Click="ToggleNavigationMarkers"
+                IsEnabled="{Binding IsEnabled, ElementName=NavigationToggleButton}"
+                shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                automation:AutomationProperties.Name="{Binding Text, ElementName=RadarIndicatorText}"
+                ToolTipService.ShowOnDisabled="True" Margin="0,0,8,0" VerticalAlignment="Center">
+          <Button.Style>
+            <Style TargetType="Button">
+              <Setter Property="Background" Value="{StaticResource PanelRaised}"/>
+              <Setter Property="Padding" Value="10,4"/>
+              <Setter Property="Cursor" Value="Hand"/>
+              <Setter Property="ToolTip" Value="Turn radar on"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="Button">
+                    <Border x:Name="RadarPillSurface" Background="{TemplateBinding Background}" CornerRadius="12"
+                            Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
+                      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RadarPillSurface" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="RadarPillSurface" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                      <Trigger Property="IsPressed" Value="True"><Setter TargetName="RadarPillSurface" Property="Opacity" Value="0.75"/></Trigger>
+                      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="RadarPillSurface" Property="Opacity" Value="0.55"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding NavigationActive}" Value="True">
+                  <Setter Property="Background" Value="{StaticResource AccentDark}"/>
+                  <Setter Property="ToolTip" Value="Turn radar off"/>
+                </DataTrigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="ToolTip" Value="Radar unavailable or updating. Connect to Grim Dawn and wait for navigation to be ready."/></Trigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="6" Height="6" Margin="0,0,7,0" VerticalAlignment="Center">
+              <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                  <Setter Property="Fill" Value="{StaticResource SecondaryText}"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding NavigationActive}" Value="True"><Setter Property="Fill" Value="{StaticResource Accent}"/></DataTrigger></Style.Triggers>
+                </Style>
+              </Ellipse.Style>
+            </Ellipse>
+            <TextBlock x:Name="RadarIndicatorText" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                  <Setter Property="Text" Value="Radar Inactive"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding NavigationActive}" Value="True"><Setter Property="Text" Value="Radar Active"/></DataTrigger></Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </StackPanel>
+        </Button>
+        <Border x:Name="AssistStatusBadge" CornerRadius="12" Padding="10,4" Margin="0,0,8,0" Background="{StaticResource PanelRaised}" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="AssistStatusDot" Width="6" Height="6" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{StaticResource SecondaryText}"/>
+            <TextBlock x:Name="AssistIndicatorText" Text="Assists Inactive" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        <Border CornerRadius="12" Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="Background" Value="{StaticResource PanelRaised}"/>
+              <Style.Triggers><DataTrigger Binding="{Binding IsConnected}" Value="True"><Setter Property="Background" Value="{StaticResource ActiveSurface}"/></DataTrigger></Style.Triggers>
+            </Style>
+          </Border.Style>
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="6" Height="6" Margin="0,0,7,0" VerticalAlignment="Center">
+              <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                  <Setter Property="Fill" Value="{StaticResource SecondaryText}"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding IsConnected}" Value="True"><Setter Property="Fill" Value="{StaticResource Ready}"/></DataTrigger></Style.Triggers>
+                </Style>
+              </Ellipse.Style>
+            </Ellipse>
+            <TextBlock Text="{Binding ConnectionText}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+          <Button Style="{StaticResource TitleBarButton}" Click="MinimizeWindow" shell:WindowChrome.IsHitTestVisibleInChrome="True" automation:AutomationProperties.Name="Minimize" automation:AutomationProperties.HelpText="Minimize Window" ToolTip="Minimize" ToolTipService.InitialShowDelay="350">
+            <Viewbox Width="12" Height="12"><Path Data="M 1,9 L 11,9" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.25" StrokeStartLineCap="Square" StrokeEndLineCap="Square"/></Viewbox>
+          </Button>
+          <Button x:Name="MaximizeButton" Style="{StaticResource TitleBarButton}" Click="ToggleMaximize" shell:WindowChrome.IsHitTestVisibleInChrome="True" automation:AutomationProperties.Name="Maximize" automation:AutomationProperties.HelpText="Maximize Window" ToolTip="Maximize" ToolTipService.InitialShowDelay="350">
+            <Viewbox Width="12" Height="12"><Path x:Name="MaximizeGlyph" Data="M 1,1 L 11,1 11,11 1,11 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.15" Fill="Transparent" StrokeLineJoin="Miter"/></Viewbox>
+          </Button>
+          <Button Style="{StaticResource CloseTitleBarButton}" Click="CloseWindow" shell:WindowChrome.IsHitTestVisibleInChrome="True" automation:AutomationProperties.Name="Exit" automation:AutomationProperties.HelpText="Exit MyGDAssistant" ToolTip="Exit" ToolTipService.InitialShowDelay="350">
+            <Viewbox Width="12" Height="12"><Path Data="M 1.5,1.5 L 10.5,10.5 M 10.5,1.5 L 1.5,10.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.25" StrokeStartLineCap="Square" StrokeEndLineCap="Square"/></Viewbox>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="224"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Background="{StaticResource Sidebar}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel>
+          <!-- A compass rose above the ridgeline. Drawn with the same primitives as the title icon. -->
+          <Viewbox Stretch="Uniform" IsHitTestVisible="False" Height="119">
+            <Canvas Width="224" Height="119" ClipToBounds="True">
+              <Rectangle Width="224" Height="119">
+                <Rectangle.Fill>
+                  <RadialGradientBrush Center=".5,.56" GradientOrigin=".5,.56" RadiusX=".61" RadiusY=".59">
+                    <GradientStop Color="#235568" Offset="0"/>
+                    <GradientStop Color="#183543" Offset=".56"/>
+                    <GradientStop Color="#101D2B" Offset="1"/>
+                  </RadialGradientBrush>
+                </Rectangle.Fill>
+              </Rectangle>
+              <Ellipse Canvas.Left="63" Canvas.Top="2" Width="98" Height="98" Stroke="#5077C5C6" StrokeThickness=".65"/>
+              <Ellipse Canvas.Left="70" Canvas.Top="9" Width="84" Height="84" Stroke="#5289C7C8" StrokeThickness=".7" StrokeDashArray="1 6"/>
+              <Path Fill="#D2B57D" Data="M31,42 l1,-3 1,3 3,1 -3,1 -1,3 -1,-3 -3,-1Z M179,25 l1,-3 1,3 3,1 -3,1 -1,3 -1,-3 -3,-1Z M48,20 l1,-2 1,2 -1,2Z M197,53 l1,-2 1,2 -1,2Z M61,62 l1,-2 1,2 -1,2Z"/>
+              <Path Fill="#214459" Data="M0,58 L22,71 42,60 66,73 75,67 101,86 129,86 143,72 151,78 177,60 191,65 211,49 224,56 V119 H0Z"/>
+              <Path Fill="#173042" Data="M0,64 L22,79 45,66 83,85 102,82 119,89 143,82 180,69 190,76 224,55 V119 H0Z"/>
+              <Viewbox Canvas.Left="76" Canvas.Top="15" Width="72" Height="72">
+                <Canvas Width="24" Height="24">
+                  <Ellipse Canvas.Left="3.2" Canvas.Top="3.2" Width="17.6" Height="17.6" Stroke="#54B9B9" StrokeThickness="1.15"/>
+                  <Path Fill="#F9D492" Data="M12,0 L15.7,12 L12,10 8.3,12 Z M0,12 L7.9,10 7.4,12 7.9,14 Z M24,12 L16.1,10 16.6,12 16.1,14 Z"/>
+                  <Path Fill="#57DAD0" Data="M12,24 L8.3,12 12,14 15.7,12 Z"/>
+                  <Path Fill="#FFF2D7" Data="M12,0 L12,10 8.3,12 Z M12,10 L14,12 12,14 10,12 Z"/>
+                </Canvas>
+              </Viewbox>
+              <Path Fill="#101D2B" Data="M0,66 L30,81 44,77 66,86 97,89 112,93 136,88 155,86 179,75 190,80 224,60 V119 H0Z"/>
+            </Canvas>
+          </Viewbox>
+          <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxWidth="198" Margin="0,-25,0,0">
+            <TextBlock x:Name="SidebarCompanionTitle" Text="MyGDAssistant" FontFamily="{StaticResource SidebarBrandFont}" FontWeight="Normal" FontSize="33" Foreground="#FFE1A6"/>
+          </Viewbox>
+          <TextBlock Text="Unofficial companion tool for Grim Dawn" Foreground="White" FontSize="11" Opacity=".76"
+                     TextWrapping="Wrap" TextAlignment="Center" Margin="10,4,10,18"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Margin="12,0">
+          <Button x:Name="CatalogNav" Style="{StaticResource NavButton}" Content="Item Catalog" Click="ShowCatalog" Background="{StaticResource AccentDark}">
+            <Button.Tag>
+              <Viewbox Width="18" Height="18">
+                <Canvas Width="20" Height="20">
+                  <Path Data="M2 6 L10 2 18 6 10 10 Z M2 6 V14 L10 18 18 14 V6 M10 10 V18 M6 4 L14 8 V11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round"/>
+                </Canvas>
+              </Viewbox>
+            </Button.Tag>
+          </Button>
+          <Button x:Name="NavigationNav" Style="{StaticResource NavButton}" Content="Navigation" Click="ShowNavigation">
+            <Button.Tag>
+              <Viewbox x:Name="NavigationCompassIcon" Width="18" Height="18">
+                <Canvas Width="20" Height="20">
+                  <Ellipse Canvas.Left="1.5" Canvas.Top="1.5" Width="17" Height="17" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5"/>
+                  <Path Data="M 14,6 L 11.6,11.6 6,14 8.4,8.4 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.1" StrokeLineJoin="Round"/>
+                  <Path Data="M 14,6 L 11.6,11.6 8.4,8.4 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                </Canvas>
+              </Viewbox>
+            </Button.Tag>
+          </Button>
+          <Button x:Name="LootAlarmNav" Style="{StaticResource NavButton}" Content="Loot Alarm" Click="ShowLootAlarm">
+            <Button.Tag>
+              <Viewbox Width="18" Height="18">
+                <Canvas Width="20" Height="20">
+                  <Path Data="M3 14 Q5 12 5 8 A5 5 0 0 1 15 8 Q15 12 17 14 Z M8 17 Q10 19 12 17 M10 1 V3" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round"/>
+                </Canvas>
+              </Viewbox>
+            </Button.Tag>
+          </Button>
+          <Button x:Name="UtilitiesNav" Style="{StaticResource NavButton}" Content="Character Utilities" Click="ShowUtilities">
+            <Button.Tag>
+              <Viewbox Width="18" Height="18">
+                <Canvas Width="20" Height="20">
+                  <Path Data="M10 1 L17 4 V9 C17 13 14 16 10 19 C6 16 3 13 3 9 V4 Z M10 5 L12 9 10 14 8 9 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round"/>
+                </Canvas>
+              </Viewbox>
+            </Button.Tag>
+          </Button>
+          <Border Background="{StaticResource BorderBrush}" Height="1" Margin="14,13"/>
+          <Button x:Name="CompatibilityNav" Style="{StaticResource NavButton}" Content="Compatibility" Click="ShowCompatibility">
+            <Button.Tag>
+              <Viewbox Width="18" Height="18">
+                <Canvas Width="20" Height="20">
+                  <Path Data="M10 1 L18 5 V15 L10 19 2 15 V5Z M6 10 L9 13 14 7" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round"/>
+                </Canvas>
+              </Viewbox>
+            </Button.Tag>
+          </Button>
+          <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" Content="Settings" Click="ShowSettings">
+            <Button.Tag>
+              <Viewbox Width="18" Height="18">
+                <Canvas Width="20" Height="20">
+                  <Path Data="M2 5 H5 M10 5 H18 M2 15 H10 M15 15 H18 M5 5 A2.5 2.5 0 1 1 10 5 A2.5 2.5 0 1 1 5 5 M10 15 A2.5 2.5 0 1 1 15 15 A2.5 2.5 0 1 1 10 15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round"/>
+                </Canvas>
+              </Viewbox>
+            </Button.Tag>
+          </Button>
+        </StackPanel>
+        <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="21,8,21,20">
+          <StackPanel>
+            <DockPanel>
+              <Ellipse Width="7" Height="7" Margin="0,0,9,0">
+                <Ellipse.Style>
+                  <Style TargetType="Ellipse">
+                    <Setter Property="Fill" Value="{StaticResource SecondaryText}"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsConnected}" Value="True"><Setter Property="Fill" Value="{StaticResource Ready}"/></DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Ellipse.Style>
+              </Ellipse>
+              <TextBlock Text="{Binding StatusTitle}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </DockPanel>
+            <TextBlock Text="{Binding StatusDetail}" ToolTip="{Binding StatusDetail}" Foreground="{StaticResource SecondaryText}" FontSize="11"
+                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" MaxHeight="46"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Column="1" Margin="24,17,24,21">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="22"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <DockPanel>
+        <Button x:Name="ConnectButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Connect to Game" Click="ConnectGame"
+                MinWidth="135" VerticalAlignment="Center" Margin="20,0,0,0"/>
+        <StackPanel>
+          <TextBlock x:Name="PageTitle" Text="Item Catalog" FontFamily="{StaticResource DisplayFont}" FontSize="27" Foreground="#FAF0DE"/>
+          <TextBlock x:Name="PageSubtitle" Text="Search installed items and deliver your selection to the loaded character." TextWrapping="Wrap"
+                     Foreground="{StaticResource SecondaryText}" Margin="0,5,0,0"/>
+        </StackPanel>
+      </DockPanel>
+
+      <ProgressBar Grid.Row="1" Value="{Binding Progress}" Maximum="100" Height="2" VerticalAlignment="Center"
+                   Background="{StaticResource Separator}" Foreground="{StaticResource Accent}" BorderThickness="0">
+        <ProgressBar.Style>
+          <Style TargetType="ProgressBar">
+            <Style.Triggers>
+              <Trigger Property="Value" Value="100"><Setter Property="Opacity" Value="0"/></Trigger>
+            </Style.Triggers>
+          </Style>
+        </ProgressBar.Style>
+      </ProgressBar>
+
+      <Grid Grid.Row="2">
+        <!-- Catalog -->
+        <Grid x:Name="CatalogPage">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="13"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="190"/><ColumnDefinition Width="180"/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid Margin="0,0,10,0">
+              <TextBox x:Name="CatalogQuery" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Tag="Search items, records or rarity" Padding="37,9,9,9"
+                       automation:AutomationProperties.Name="Search item catalog" ToolTip="Search item name, DBR path, or classification"/>
+              <Path Data="M 1,7 A6,6 0 1 1 13,7 A6,6 0 1 1 1,7 M11,11 L16,16" Stroke="{StaticResource SecondaryText}"
+                    StrokeThickness="1.5" StrokeEndLineCap="Round" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </Grid>
+            <ComboBox x:Name="CategoryFilter" Grid.Column="1" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                      automation:AutomationProperties.Name="Category" Margin="0,0,10,0"/>
+            <ComboBox x:Name="SourceFilter" Grid.Column="2" ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}"
+                      automation:AutomationProperties.Name="Content source" Margin="0,0,18,0"/>
+            <TextBlock Grid.Column="3" Text="{Binding ItemCountText}" Foreground="{StaticResource SecondaryText}" VerticalAlignment="Center" FontSize="12"/>
+          </Grid>
+          <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="326"/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+              <DataGrid ItemsSource="{Binding ItemsView}" SelectedItem="{Binding SelectedItem}" SelectionMode="Single"
+                        SelectionUnit="FullRow" AutoGenerateColumns="False" automation:AutomationProperties.Name="Items">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="2.35*" ElementStyle="{StaticResource ItemName}"/>
+                  <DataGridTextColumn Header="CATEGORY" Binding="{Binding Category}" Width="1.55*" ElementStyle="{StaticResource ColumnText}"/>
+                  <DataGridTextColumn Header="RARITY" Binding="{Binding Classification}" Width="94" ElementStyle="{StaticResource RarityText}"/>
+                  <DataGridTextColumn Header="SOURCE" Binding="{Binding Source}" Width="1.1*" MinWidth="87" ElementStyle="{StaticResource ColumnText}"/>
+                  <DataGridTextColumn Header="LEVEL" Binding="{Binding ItemLevel}" Width="61" ElementStyle="{StaticResource ColumnText}"/>
+                </DataGrid.Columns>
+              </DataGrid>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="17">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,11">
+                      <Border Width="48" Height="48" CornerRadius="6" VerticalAlignment="Center" Background="{StaticResource AccentDark}"
+                              BorderBrush="#735940" BorderThickness="1" Margin="0,0,13,0">
+                        <Viewbox Width="27" Height="27" IsHitTestVisible="False">
+                          <Canvas Width="24" Height="24">
+                            <Path Stroke="{StaticResource Accent}" StrokeThickness="1.45" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                              <Path.Style>
+                                <Style TargetType="Path">
+                                  <Setter Property="Data" Value="M 2,7 L12,2 22,7 12,12 Z M2,7 V17 L12,22 22,17 V7 M12,12 V22 M7,5 L17,10 V13"/>
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedItem.Category}" Value="Armor">
+                                      <Setter Property="Data" Value="M3,5 L8,2 C8,8 16,8 16,2 L21,5 18,10 19,20 12,22 5,20 6,10 Z M6,10 L12,14 18,10 M12,14 V22"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedItem.Category}" Value="Weapons &amp; Off-Hands">
+                                      <Setter Property="Data" Value="M21,3 L20,9 10,17 7,14 15,4 Z M4,12 L12,20 M8,16 L3,21 M2,20 L4,22 M16,8 L9,15"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedItem.Category}" Value="Accessories">
+                                      <Setter Property="Data" Value="M4,4 L10,10 M20,4 L14,10 M12,8 L19,14 12,22 5,14 Z M12,12 L15,14 12,18 9,14 Z"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedItem.Category}" Value="Components">
+                                      <Setter Property="Data" Value="M4,8 L12,2 20,8 17,19 12,22 7,19 Z M4,8 L12,11 20,8 M12,11 V22 M12,2 V11"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedItem.Category}" Value="Consumables">
+                                      <Setter Property="Data" Value="M8,2 H16 V5 H8 Z M10,5 V9 A6.5,6.5 0 1 0 14,9 V5 M6,15 Q9,13 12,15 T18,15"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedItem.Category}" Value="Blueprints">
+                                      <Setter Property="Data" Value="M5,3 H19 V21 H5 Z M8,7 H16 M8,11 H12 M12,18 L15,14 17,18Z"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedItem.Category}" Value="Quest Items">
+                                      <Setter Property="Data" Value="M12,2 L21,11 12,22 3,11 Z M12,7 V12 M12,15 V16"/>
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </Path.Style>
+                            </Path>
+                          </Canvas>
+                        </Viewbox>
+                      </Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="SELECTED ITEM" Style="{StaticResource Eyebrow}"/>
+                        <TextBlock Text="{Binding SelectedItem.Name, TargetNullValue=Choose an item, FallbackValue=Choose an item}" FontSize="18"
+                                   FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                      </StackPanel>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                      <TextBlock Text="Classification" Foreground="{StaticResource SecondaryText}" FontSize="12" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding SelectedItem.Classification, TargetNullValue=—, FallbackValue=—}" Style="{StaticResource RarityText}" Margin="7,0,0,0"/>
+                      <Border Width="1" Background="{StaticResource BorderBrush}" Margin="13,2"/>
+                      <TextBlock Text="Item Level" Foreground="{StaticResource SecondaryText}" FontSize="12" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding SelectedItem.ItemLevel, TargetNullValue=—, FallbackValue=—}" FontWeight="Medium" Margin="7,0,0,0"/>
+                    </StackPanel>
+                    <Border Background="{StaticResource BorderBrush}" Height="1" Margin="0,0,0,10"/>
+                    <DockPanel Margin="0,0,0,9">
+                      <TextBlock Text="Prefix" Width="55" Foreground="{StaticResource SecondaryText}" FontSize="12" VerticalAlignment="Center"/>
+                      <ComboBox ItemsSource="{Binding PrefixChoices}" SelectedItem="{Binding SelectedPrefix}" IsEnabled="{Binding HasPrefixChoices}"
+                              IsTextSearchEnabled="True" TextSearch.TextPath="Name" MaxDropDownHeight="300" ToolTip="{Binding SelectedPrefix.Tooltip}"
+                              ItemTemplate="{StaticResource AffixChoiceTemplate}" automation:AutomationProperties.Name="Prefix"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,9">
+                      <TextBlock Text="Suffix" Width="55" Foreground="{StaticResource SecondaryText}" FontSize="12" VerticalAlignment="Center"/>
+                      <ComboBox ItemsSource="{Binding SuffixChoices}" SelectedItem="{Binding SelectedSuffix}" IsEnabled="{Binding HasSuffixChoices}"
+                              IsTextSearchEnabled="True" TextSearch.TextPath="Name" MaxDropDownHeight="300" ToolTip="{Binding SelectedSuffix.Tooltip}"
+                              ItemTemplate="{StaticResource AffixChoiceTemplate}" automation:AutomationProperties.Name="Suffix"/>
+                    </DockPanel>
+                    <TextBlock Text="Quantity" Foreground="{StaticResource SecondaryText}" FontSize="12"/>
+                    <DockPanel Margin="0,4,0,7">
+                      <TextBox x:Name="QuantityBox" Text="1" Width="67" Margin="0,0,12,0" automation:AutomationProperties.Name="Quantity"/>
+                      <CheckBox x:Name="CompleteComponentBox" Content="Spawn Component Completed" Foreground="{StaticResource PrimaryText}" FontSize="12" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Expander Header="DBR record and affix details" IsExpanded="True" Foreground="{StaticResource SecondaryText}" FontSize="12">
+                      <StackPanel>
+                        <Border Background="{StaticResource AppBackground}" CornerRadius="5" Padding="10,8" Margin="0,5,0,8">
+                          <TextBlock Text="{Binding SelectedItem.RecordPath, FallbackValue=—}" FontFamily="Cascadia Mono, Consolas" FontSize="11" TextWrapping="Wrap"/>
+                        </Border>
+                        <TextBlock Text="{Binding AffixHint}" Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                    </Expander>
+                  </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                  <TextBlock Text="Items are delivered to the loaded character. Single-player only." Foreground="{StaticResource SecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                  <Button Style="{StaticResource PrimaryButton}" Content="Spawn Selected Item" Click="SpawnItem"/>
+                  <Button x:Name="LootWatchButton" Style="{StaticResource SecondaryButton}" Content="Watch For This Drop" Click="ToggleLootWatch" IsEnabled="False" Margin="0,10,0,0" ToolTip="Puts this item on the Loot Alarm's list, or takes it off. The alarm sounds when the item drops in the game."/>
+                  <TextBlock x:Name="LootWatchHintText" Text="Watching follows Prefix and Suffix above. None means any: leave both on None to hear every drop of the item." Foreground="{StaticResource SecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </Grid>
+        </Grid>
+
+        <!-- Loot Alarm -->
+        <Grid x:Name="LootAlarmPage" Visibility="Collapsed">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="16"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True"><Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Margin="18,18,18,12">
+              <TextBlock Text="Watched Items" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock Text="Add an item on the Item Catalog page with Watch For This Drop. Items, prefixes and suffixes are watched by name, so every version counts. With Prefix and Suffix on Any, every drop of the item sounds the alarm." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,6,0,0"/>
+            </StackPanel>
+            <DataGrid Grid.Row="1" ItemsSource="{Binding LootWatchItems}" SelectedItem="{Binding SelectedLootWatch}" SelectionMode="Single" SelectionUnit="FullRow" AutoGenerateColumns="False" IsReadOnly="True"><DataGrid.Columns>
+              <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="2*"/>
+              <DataGridTextColumn Header="PREFIX" Binding="{Binding Prefix}" Width="1.2*"/>
+              <DataGridTextColumn Header="SUFFIX" Binding="{Binding Suffix}" Width="1.2*"/>
+              <DataGridTextColumn Header="RARITY" Binding="{Binding Rarity}" Width="0.8*"/>
+              <DataGridTextColumn Header="VERSIONS" Binding="{Binding Versions}" Width="95"/>
+            </DataGrid.Columns></DataGrid>
+            <WrapPanel Grid.Row="2" Margin="18,12,18,10">
+              <Button x:Name="LootWatchRemoveButton" Style="{StaticResource SecondaryButton}" Content="Stop Watching Selected" Click="RemoveLootWatch" IsEnabled="False" Margin="0,0,10,8"/>
+              <Button x:Name="LootWatchClearButton" Style="{StaticResource SecondaryButton}" Content="Clear List" Click="ClearLootWatch" IsEnabled="False" Margin="0,0,0,8"/>
+            </WrapPanel>
+          </Grid></Border>
+          <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0" ClipToBounds="True"><Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <StackPanel Margin="18,18,18,12">
+              <TextBlock Text="Drops Seen" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock x:Name="LootDropsText" Text="Drops are listed here while the alarm is on." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,6,0,0"/>
+            </StackPanel>
+            <DataGrid Grid.Row="1" ItemsSource="{Binding LootDrops}" SelectionMode="Single" SelectionUnit="FullRow" AutoGenerateColumns="False" IsReadOnly="True"><DataGrid.Columns>
+              <DataGridTextColumn Header="TIME" Binding="{Binding Time}" Width="95"/>
+              <DataGridTextColumn Header="ITEM" Binding="{Binding Name}" Width="2*"/>
+              <DataGridTextColumn Header="WATCHED" Binding="{Binding Watched}" Width="105"/>
+            </DataGrid.Columns></DataGrid>
+          </Grid></Border>
+          <Border Grid.Column="2" Grid.RowSpan="3" Style="{StaticResource Card}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+            <TextBlock Text="Loot Alarm" FontSize="19" FontWeight="SemiBold"/>
+            <TextBlock x:Name="LootLastAlarmText" Visibility="Collapsed" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="0,8,0,0"/>
+            <TextBlock x:Name="LootRecentAlarmsText" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource SecondaryText}" Margin="0,6,0,4"/>
+            <TextBlock Text="Plays a sound when the game drops an item from your list: from a monster, a chest, something you smash or a shrine." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,16"/>
+            <CheckBox x:Name="LootAlarmBox" Content="Sound the alarm for watched items" IsChecked="True" Foreground="{StaticResource PrimaryText}" Margin="0,0,0,12" Click="ToggleLootAlarm"/>
+            <TextBlock x:Name="LootAlarmStatusText" Text="Starts when you connect to the game." Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16"/>
+            <Button x:Name="LootAlarmTestButton" Style="{StaticResource SecondaryButton}" Content="Test the Sound" Click="TestLootAlarmSound" HorizontalAlignment="Left"/>
+            <TextBlock Text="The alarm only listens. It reads which items the game puts on the ground and changes nothing in the game or in your save." Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap" Margin="0,18,0,0"/>
+            <TextBlock Text="The sound comes from Companion, not from the game. Set how loud it is in the Windows volume mixer." Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+            <TextBlock Text="Anything the game puts on the ground counts, however it got there. An item handed straight to your character does not." Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+          </StackPanel></ScrollViewer></Border>
+        </Grid>
+
+        <!-- Navigation -->
+        <TabControl x:Name="NavigationPage" Visibility="Collapsed">
+          <TabItem Header="In-Game Radar">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="Minimap markers" FontSize="19" FontWeight="SemiBold"/>
+                    <TextBlock Text="Show quest objectives and points of interest directly inside Grim Dawn's minimap." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,18"/>
+                    <CheckBox x:Name="NavigationQuestBox" Content="Active Quest Objectives" IsChecked="True" Foreground="{StaticResource PrimaryText}" Margin="0,0,0,12" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                    <CheckBox x:Name="NavigationPoiBox" Content="Points Of Interest" IsChecked="True" Foreground="{StaticResource PrimaryText}" Margin="0,0,0,14" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                    <Expander Header="POI Type Filter" Foreground="{StaticResource SecondaryText}" Margin="0,0,0,14" IsEnabled="{Binding IsChecked, ElementName=NavigationPoiBox}">
+                      <WrapPanel x:Name="PoiTypesPanel" Margin="0,12,0,0">
+                        <WrapPanel.Resources><Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Foreground" Value="{StaticResource PrimaryText}"/><Setter Property="Width" Value="180"/><Setter Property="Margin" Value="0,0,8,10"/></Style></WrapPanel.Resources>
+                        <CheckBox Content="Rifts &amp; travel utilities" Tag="Travel" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Vendors" Tag="Vendors" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Blacksmiths" Tag="Blacksmiths" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Spirit guides" Tag="SpiritGuides" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Smugglers" Tag="Smugglers" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Illusionists" Tag="Illusionists" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Devotion shrines" Tag="DevotionShrines" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Monster shrines" Tag="MonsterShrines" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="One-shot chests" Tag="Chests" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Lore notes" Tag="Lore" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="NPCs &amp; sites" Tag="Npcs" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Ascension altars" Tag="AscensionAltars" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Other POIs" Tag="Other" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Entrances &amp; landmarks" Tag="Landmarks" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Bosses &amp; quest enemies" Tag="Bosses" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Nemesis spawn points" Tag="Nemeses" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Treasure troves" Tag="TreasureTroves" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                        <CheckBox Content="Secret doors &amp; walls" Tag="Secrets" Checked="NavigationFilterChanged" Unchecked="NavigationFilterChanged"/>
+                      </WrapPanel>
+                    </Expander>
+                    <Border Background="{StaticResource PanelRaised}" CornerRadius="5" Padding="14,12" Margin="0,0,0,14">
+                      <StackPanel>
+                        <CheckBox x:Name="LiveRadarBox" Content="Live monsters" IsEnabled="False" Click="NavigationFilterChanged"
+                                  ToolTip="Show living ranked monsters on the minimap and full map (M) while the radar is active."/>
+                        <TextBlock Text="◇  Pink diamonds mark living Boss, Quest and Superboss monsters. Dots show possible spawns."
+                                   Foreground="#FF91BE" TextWrapping="Wrap" Margin="0,5,0,10"/>
+                        <CheckBox x:Name="RadarHeroesBox" Content="Include Heroes" IsEnabled="False" Click="NavigationFilterChanged"/>
+                        <TextBlock Text="◇  Aqua diamonds mark Heroes. Press M for the full map. Hover for rank and distance."
+                                   Foreground="#55E9E6" TextWrapping="Wrap" Margin="0,5,0,12"/>
+                        <DockPanel LastChildFill="True">
+                          <ComboBox x:Name="LiveRadiusBox" DockPanel.Dock="Right" Width="82" IsEnabled="False" AutomationProperties.Name="Live range in game units"/>
+                          <TextBlock Text="Live range" VerticalAlignment="Center" Foreground="{StaticResource PrimaryText}"/>
+                        </DockPanel>
+                        <TextBlock x:Name="LiveRangeHint" Text="Connect to check live tracking support." TextWrapping="Wrap" FontSize="12"
+                                   Foreground="{StaticResource SecondaryText}" Margin="0,8,0,0"/>
+                      </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="NavigationAlignmentStatusText" Text="Native rendering follows the game's minimap position, size, zoom and rotation." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                    <Button x:Name="NavigationToggleButton" Style="{StaticResource PrimaryButton}" Content="Enable In-Game Radar" Click="ToggleNavigationMarkers" IsEnabled="False"/>
+                    <Border Background="{StaticResource PanelRaised}" CornerRadius="5" Padding="12" Margin="0,14,0,0">
+                      <DockPanel>
+                        <Ellipse x:Name="NavigationStatusDot" DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource SecondaryText}" Margin="0,2,9,0" VerticalAlignment="Top"/>
+                        <TextBlock Text="{Binding NavigationStatusText}" Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap"/>
+                      </DockPanel>
+                    </Border>
+                    <TextBlock x:Name="NavigationQuestDiagnosticsText" Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </Border>
+                <StackPanel Grid.Column="2">
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock Text="Native In-Game Rendering" FontSize="19" FontWeight="SemiBold"/>
+                      <TextBlock Text="Markers and hover labels are drawn within Grim Dawn's interface. Alignment follows the game's resolution, interface scale and minimap each frame. Radar hides when a supported minimap is unavailable. No game settings or save data are changed." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,7,0,18"/>
+                      <TextBlock Text="How It Works" Foreground="{StaticResource Accent}" FontWeight="Bold" FontSize="11"/>
+                      <TextBlock Text="• Distant active quest objectives appear as gold direction stars beyond the POI rim.&#10;• Nearby POIs include services and travel utilities, such as boats.&#10;• Hover over a marker to identify it.&#10;• The nearest distant catalogue POIs appear at the rim to show their direction.&#10;• The overlay hides when Grim Dawn is minimized or another app has focus.&#10;• Markers clear when the overlay is disabled, Companion disconnects, or Companion closes." Foreground="{StaticResource PrimaryText}" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="23"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                    <StackPanel>
+                      <TextBlock Text="Markers On The Full Map" FontSize="19" FontWeight="SemiBold"/>
+                      <TextBlock Text="With the radar enabled, opening Grim Dawn's map shows every catalogued landmark of the area at its real position: riftgates, devotion shrines, one-shot chests, lore notes, vendors, entrances and exits, boss and nemesis spawn points, treasure troves and secret doors. Hover over a marker for its name and distance. Each type can be switched off in POI Type Filter. It needs Grim Dawn 1.3.1.2." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,18"/>
+                      <TextBlock Text="Map Reveal" FontSize="19" FontWeight="SemiBold"/>
+                      <TextBlock Text="Show the whole area on Grim Dawn's map and minimap, including places your character has not visited. Only the picture changes: the game keeps recording what you explore as usual, nothing is written to your save, and unticking the box brings the real map back." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,14"/>
+                      <CheckBox x:Name="MapRevealBox" Content="Reveal the whole map" Foreground="{StaticResource PrimaryText}" Margin="0,0,0,12" Click="ToggleMapReveal"/>
+                      <TextBlock x:Name="MapRevealStatusText" Text="Off. The map shows what your character has explored." Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Grid>
+            </ScrollViewer>
+          </TabItem>
+
+          <TabItem Header="Position Bookmarks">
+            <Grid Margin="0,18,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="285"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <!-- Reserve space for the rows even when hotkey instructions wrap on smaller windows. -->
+              <Grid.RowDefinitions><RowDefinition Height="3*" MinHeight="268"/><RowDefinition Height="2*" MaxHeight="286"/></Grid.RowDefinitions>
+              <Border Grid.RowSpan="2" Style="{StaticResource Card}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+                <TextBlock Text="Save Current Position" FontSize="19" FontWeight="SemiBold"/>
+                <TextBlock Text="Save a named location for use across characters, difficulties and hardcore modes when the campaign map data matches." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,18"/>
+                <TextBlock Text="Bookmark Name" Foreground="{StaticResource SecondaryText}"/>
+                <TextBox x:Name="PositionNameBox" Margin="0,6,0,10" MaxLength="60"/>
+                <Button x:Name="SaveBookmarkButton" Style="{StaticResource PrimaryButton}" Content="Save Current Position" Click="SavePositionBookmark" IsEnabled="False"/>
+                <TextBlock Text="Bookmarks are stored locally and remain available after restarting Companion or Grim Dawn." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,18,0,0"/>
+                <TextBlock Text="Travel is supported between outdoor campaign areas. Bookmarks are blocked if their map data no longer matches." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                <TextBlock x:Name="BookmarkAvailabilityText" Text="Connect with the current bridge to use persistent bookmarks." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+              </StackPanel></ScrollViewer></Border>
+              <Border x:Name="SharedBookmarksCard" Grid.Column="2" Style="{StaticResource Card}" Padding="0" ClipToBounds="True"><Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <StackPanel Margin="16,12"><TextBlock Text="Shared Bookmarks" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Saved difficulty is for reference only. Any character can use a bookmark when the map data is compatible." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,5,0,0"/></StackPanel>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding PositionBookmarks}" SelectedItem="{Binding SelectedBookmark}" AutoGenerateColumns="False" IsReadOnly="True"><DataGrid.Columns>
+                  <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="*" MinWidth="109" ElementStyle="{StaticResource ItemName}"/>
+                  <DataGridTextColumn Header="SAVED BY" Binding="{Binding Character}" Width="*" MinWidth="93" ElementStyle="{StaticResource ColumnText}"/>
+                  <DataGridTextColumn Header="DIFFICULTY" Binding="{Binding Difficulty}" Width="93" MinWidth="88" ElementStyle="{StaticResource ColumnText}"/>
+                  <DataGridTextColumn Header="LOCATION" Binding="{Binding LocationDisplay}" Width="*" MinWidth="135" ElementStyle="{StaticResource ColumnText}"/>
+                  <DataGridTextColumn Header="HOTKEY" Binding="{Binding HotkeyDisplay}" Width="145" MinWidth="100" ElementStyle="{StaticResource ColumnText}"/>
+                  <DataGridTextColumn Header="SAVED" Binding="{Binding CreatedAt, StringFormat={}{0:g}}" Width="140" MinWidth="130" ElementStyle="{StaticResource ColumnText}"/>
+                </DataGrid.Columns></DataGrid>
+                <WrapPanel Grid.Row="2" Margin="13,12,12,4">
+                  <Button x:Name="ReturnBookmarkButton" Style="{StaticResource PrimaryButton}" Content="Return to Selected Position" Click="RestorePositionBookmark" IsEnabled="False" Margin="0,0,10,8"/>
+                  <Button x:Name="DeleteBookmarkButton" Style="{StaticResource SecondaryButton}" Content="Delete" Click="DeletePositionBookmark" Margin="0,0,10,8"/>
+                  <Button x:Name="RefreshBookmarkNamesButton" Content="Refresh Location Names" Click="RefreshBookmarkNames" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8"/>
+                </WrapPanel>
+              </Grid></Border>
+              <Border x:Name="BookmarkHotkeysCard" Grid.Column="2" Grid.Row="1" Style="{StaticResource Card}" Padding="15,12" Margin="0,12,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock Text="Selected Bookmark Hotkeys" FontSize="18" FontWeight="SemiBold"/>
+                      <TextBlock Text="{Binding SelectedBookmark.Name, StringFormat=Selected: {0}, TargetNullValue=Select a bookmark above, FallbackValue=Select a bookmark above}"
+                                 VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" FontSize="12" Margin="12,0,0,0"
+                                 Foreground="{StaticResource SecondaryText}" ToolTip="{Binding SelectedBookmark.Name}"/>
+                    </DockPanel>
+                    <TextBox x:Name="BookmarkHotkeyBox" IsReadOnly="True" Text="Press a key combination here" PreviewKeyDown="CaptureBookmarkHotkey"
+                             Margin="0,9,0,9" AutomationProperties.Name="Bookmark hotkey combination"/>
+                    <WrapPanel Margin="0,0,0,9">
+                      <Button x:Name="AssignBookmarkHotkeyButton" Content="Assign Hotkey" Click="AssignBookmarkHotkey" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
+                      <Button x:Name="ClearBookmarkHotkeyButton" Content="Remove Hotkey" Click="ClearBookmarkHotkey" Style="{StaticResource SecondaryButton}"/>
+                    </WrapPanel>
+                    <TextBlock Text="Assign Ctrl+Alt, optionally with Shift, plus a letter, number or F1–F12. Choose a shortcut that Grim Dawn does not use; Hotkeys work only while Grim Dawn has focus and the loaded player is ready." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap"/>
+                    <TextBlock Text="Only one bookmark return can run at a time. Returns have a two-second cooldown." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                  </StackPanel>
+                </ScrollViewer>
+              </Border>
+            </Grid>
+          </TabItem>
+          <TabItem x:Name="LiveNearbyTab" Header="Live Nearby">
+            <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <StackPanel Margin="16,14,16,10">
+                  <TextBlock Text="Nearby Heroes and Bosses" FontSize="19" FontWeight="SemiBold"/>
+                  <TextBlock Text="Set range in In-Game Radar. Keep a map visible. Leaving this tab stops the list only. Show inactive never adds markers to the radar."
+                             TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,5,0,12"/>
+                  <WrapPanel>
+                    <CheckBox x:Name="LiveNearbyBox" Content="Track nearby monsters" IsEnabled="False" Click="ToggleLiveNearby" Margin="0,0,22,6"/>
+                    <CheckBox x:Name="LiveHeroesBox" Content="Include Heroes" IsChecked="True" Click="FilterLiveNearby" Margin="0,0,22,6"/>
+                    <CheckBox x:Name="LiveInactiveBox" Content="Show inactive" Click="FilterLiveNearby" Margin="0,0,0,6"
+                              ToolTip="Include enemies the game no longer marks alive. The number in parentheses is the life state."/>
+                  </WrapPanel>
+                  <TextBlock x:Name="LiveNearbyStatusText" Text="Connect to Grim Dawn to check availability." TextWrapping="Wrap" Margin="0,6,0,0"/>
+                </StackPanel>
+                <DataGrid x:Name="LiveNearbyGrid" Grid.Row="1" IsReadOnly="True" CanUserSortColumns="False"
+                          AutoGenerateColumns="False" SelectionMode="Single" AutomationProperties.Name="Nearby monsters">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="MONSTER" Binding="{Binding Name}" Width="1.2*" MinWidth="120" ElementStyle="{StaticResource ItemName}"/>
+                    <DataGridTextColumn Header="RANK" Binding="{Binding Rank}" Width="106" ElementStyle="{StaticResource ColumnText}"/>
+                    <DataGridTextColumn Header="DISTANCE" Binding="{Binding Distance}" Width="101" ElementStyle="{StaticResource ColumnText}"/>
+                    <DataGridTextColumn Header="STATE" Binding="{Binding State}" Width="115" ElementStyle="{StaticResource ColumnText}"/>
+                    <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="105" ElementStyle="{StaticResource ColumnText}"/>
+                    <DataGridTextColumn Header="RECORD" Binding="{Binding Record}" Width="*" MinWidth="110">
+                      <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource ColumnText}">
+                          <Setter Property="ToolTip" Value="{Binding Record}"/>
+                        </Style>
+                      </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                  </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Grid.Row="2" x:Name="LiveNearbyDetailText" Text="Distance is horizontal. A missing enemy does not confirm a kill."
+                           Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="16,11"/>
+              </Grid>
+            </Border>
+          </TabItem>
+        </TabControl>
+
+        <!-- Character Utilities -->
+        <TabControl x:Name="UtilitiesPage" Visibility="Collapsed">
+          <TabItem Header="Gameplay Assists">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="0,18,0,0">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="Gameplay Assists" FontSize="19" FontWeight="SemiBold"/>
+                    <TextBlock Text="Assists start off and are not carried to another character or session." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,12"/>
+                    <TextBlock x:Name="AssistStatusText" Text="Connect to Grim Dawn to check availability." TextWrapping="Wrap" FontWeight="SemiBold"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                  <StackPanel x:Name="AssistOptionsPanel" IsEnabled="False">
+                    <CheckBox x:Name="AssistInvincibleBox" Content="Invincibility" Click="ToggleGameplayAssist" Margin="0,0,0,5"/>
+                    <TextBlock Text="Uses the game's player-invincibility check. Some scripted deaths may still occur." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="24,0,0,18"/>
+                    <CheckBox x:Name="AssistEnergyBox" Content="Unlimited Energy" Click="ToggleGameplayAssist" Margin="0,0,0,5"/>
+                    <TextBlock Text="Maintains available energy and bypasses normal energy use. Energy reserved by buffs remains reserved, and skills must fit within the available pool." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="24,0,0,18"/>
+                    <CheckBox x:Name="AssistCooldownBox" Content="Instant Skill Cooldown" Click="ToggleGameplayAssist" Margin="0,0,0,5"/>
+                    <TextBlock Text="Clears player skill cooldowns. Casting animations and other skill requirements still apply." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="24,0,0,18"/>
+                    <CheckBox x:Name="AssistSpeedBox" Content="Movement Speed" Click="ToggleGameplayAssist" Margin="0,0,0,8"/>
+                    <DockPanel Margin="24,0,0,18">
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding ElementName=AssistSpeedSlider, Path=Value, StringFormat={}{0:0}%}" Width="65" TextAlignment="Right" VerticalAlignment="Center"/>
+                      <Slider x:Name="AssistSpeedSlider" Minimum="100" Maximum="500" Value="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="GameplayAssistSpeedChanged" ToolTip="Changes apply automatically while Movement Speed is enabled. Attack and casting speeds are unchanged."/>
+                    </DockPanel>
+                    <TextBlock x:Name="AssistSpeedLimitNote" Visibility="Collapsed" Text="Limited to 200% for now: Grim Dawn is still running an older bridge. Disconnect, restart the game and connect again to use the full range." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="24,-10,0,18"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="Movement Speed Hotkey" FontSize="19" FontWeight="SemiBold"/>
+                    <TextBlock Text="Switch Movement Speed on and off from inside the game. It turns on at the speed set on the slider, which Companion remembers. Click the box and press a key, or press a mouse side button over it. Press Delete to remove the hotkey." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,0"/>
+                    <TextBlock Text="Use a letter, number, F1–F12, numpad number or mouse side button, alone or with Ctrl, Alt or Shift. Grim Dawn still receives the key, so choose one the game does not use. The hotkey works only while Companion is connected, Grim Dawn has focus and a character is loaded." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,0"/>
+                    <TextBlock Text="Assists are switched off whenever the game loads, and Companion never switches one back on by itself: press the key again afterwards. A rising tone means speed is on, a falling tone that it is off or was stopped, a low tone that assists are not available at that moment. The tones can be turned off in Settings." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,0"/>
+                    <TextBox x:Name="AssistSpeedHotkeyBox" IsReadOnly="True" Text="No hotkey assigned" PreviewKeyDown="CaptureAssistSpeedHotkey" PreviewMouseDown="CaptureAssistSpeedMouseHotkey" Margin="0,10,0,0" AutomationProperties.Name="Movement Speed hotkey"/>
+                    <TextBlock x:Name="AssistSpeedHotkeyNote" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="Uncheck an assist to turn it off. Stopping restores normal behavior." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="Character Resources">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="0,18,0,0">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="Level Character" FontSize="19" FontWeight="SemiBold"/>
+                    <TextBlock Text="Raise the loaded character to the active game or mod's level cap using normal level-up rewards. Lowering levels is not supported. Remove bonus-XP equipment, and back up the character before continuing." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,12"/>
+                    <TextBlock x:Name="CharacterLevelCapText" Text="Connect and refresh to read the active level cap." Foreground="{StaticResource SecondaryText}" Margin="0,0,0,10"/>
+                    <DockPanel><Button x:Name="SetCharacterLevelButton" DockPanel.Dock="Right" Content="Level Character" Click="SetCharacterLevel" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0"/><TextBox x:Name="CharacterLevelBox" Text="" MaxLength="4" AutomationProperties.Name="Target character level within the active game or mod cap"/></DockPanel>
+                    <TextBlock x:Name="CharacterLevelStatusText" Text="Companion checks the loaded character before asking you to confirm. No changes are made until you confirm." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,12,0,0"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource SecondaryButton}" Content="Refresh Values" Click="RefreshCharacterResources"/>
+                    <StackPanel><TextBlock Text="Current Character Resources" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Set money or an unspent point balance. Active mod rules take priority; otherwise, installed game and DLC rules apply. Allocated points count toward the full endgame limit and are not changed." Foreground="{StaticResource SecondaryText}" Margin="0,6,20,0" TextWrapping="Wrap"/>
+                      <CheckBox x:Name="ResourceCapBypassBox" Content="Natural Cap Bypass" Foreground="{StaticResource PrimaryText}" Margin="0,16,0,8" Checked="ResourceCapBypassChanged" Unchecked="ResourceCapBypassChanged"/>
+                      <TextBlock Text="Optional and session-only. Allows up to 10,000 total points per pool, or the active mod's higher limit. Money, character-level and individual skill-rank limits are unchanged. Though hard safety caps are in place, above-cap save and mod compatibility is not guaranteed. Use with caution." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,0,20,0"/>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <WrapPanel>
+                  <Border Style="{StaticResource Card}" Width="240" Margin="0,0,14,14"><StackPanel><TextBlock Text="Money" Foreground="{StaticResource SecondaryText}"/><TextBlock Text="{Binding MoneyText}" FontSize="28" FontWeight="SemiBold" Margin="0,4,0,14"/><TextBlock x:Name="MoneyLimitText" Text="Refresh to read the limit." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,0,0,10"/><TextBox x:Name="MoneyAmountBox" Text="" AutomationProperties.Name="Desired money balance"/><Button Style="{StaticResource PrimaryButton}" Content="Set Money" Tag="money" Click="SetCharacterResource" Margin="0,10,0,0"/></StackPanel></Border>
+                  <Border Style="{StaticResource Card}" Width="240" Margin="0,0,14,14"><StackPanel><TextBlock Text="Unspent Skill Points" Foreground="{StaticResource SecondaryText}"/><TextBlock Text="{Binding SkillPointsText}" FontSize="28" FontWeight="SemiBold" Margin="0,4,0,14"/><TextBlock x:Name="SkillLimitText" Text="Refresh to read the limit." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,0,0,10"/><TextBox x:Name="SkillAmountBox" Text="" AutomationProperties.Name="Desired unspent skill points"/><Button Style="{StaticResource PrimaryButton}" Content="Set Skill Points" Tag="skill" Click="SetCharacterResource" Margin="0,10,0,0"/></StackPanel></Border>
+                  <Border Style="{StaticResource Card}" Width="240" Margin="0,0,14,14"><StackPanel><TextBlock Text="Unspent Attribute Points" Foreground="{StaticResource SecondaryText}"/><TextBlock Text="{Binding AttributePointsText}" FontSize="28" FontWeight="SemiBold" Margin="0,4,0,14"/><TextBlock x:Name="AttributeLimitText" Text="Refresh to read the limit." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,0,0,10"/><TextBox x:Name="AttributeAmountBox" Text="" AutomationProperties.Name="Desired unspent attribute points"/><Button Style="{StaticResource PrimaryButton}" Content="Set Attribute Points" Tag="attribute" Click="SetCharacterResource" Margin="0,10,0,0"/></StackPanel></Border>
+                  <Border Style="{StaticResource Card}" Width="240" Margin="0,0,14,14"><StackPanel><TextBlock Text="Unspent Devotion Points" Foreground="{StaticResource SecondaryText}"/><TextBlock Text="{Binding DevotionPointsText}" FontSize="28" FontWeight="SemiBold" Margin="0,4,0,14"/><TextBlock x:Name="DevotionLimitText" Text="Refresh to read the limit." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,0,0,10"/><TextBox x:Name="DevotionAmountBox" Text="" AutomationProperties.Name="Desired unspent devotion points"/><Button Style="{StaticResource PrimaryButton}" Content="Set Devotion Points" Tag="devotion" Click="SetCharacterResource" Margin="0,10,0,0"/></StackPanel></Border>
+                </WrapPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <TabItem Header="Mastery Respec">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="0,18,0,0">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="Mastery Respec" FontSize="19" FontWeight="SemiBold"/>
+                    <TextBlock Text="Respec Character checks the loaded character and prepares a refund for your confirmation. After a verified respec, choose new masteries in the game's skill window." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,12"/>
+                    <TextBlock x:Name="MasteryAuditConnection" Text="Connect to Grim Dawn to inspect the loaded character." TextWrapping="Wrap" Margin="0,0,0,12"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                  <TextBlock x:Name="MasteryAuditResult" Text="No character checked yet. Select Respec Character to inspect the loaded character and review the confirmation." TextWrapping="Wrap" LineHeight="24"/>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="Respec Character" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock Text="Before you respec" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,4"/>
+                    <DockPanel Margin="8,0,0,4">
+                      <TextBlock Text="•" Foreground="{StaticResource SecondaryText}" Margin="0,0,8,0"/>
+                      <TextBlock Text="Back up your character. Keep a separate, restorable copy; cloud saving is not a backup." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}"/>
+                    </DockPanel>
+                    <DockPanel Margin="8,0,0,4">
+                      <TextBlock Text="•" Foreground="{StaticResource SecondaryText}" Margin="0,0,8,0"/>
+                      <TextBlock Text="Remove any equipped items that grant skills." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}"/>
+                    </DockPanel>
+                    <DockPanel Margin="8,0,0,0">
+                      <TextBlock Text="•" Foreground="{StaticResource SecondaryText}" Margin="0,0,8,0"/>
+                      <TextBlock Text="Open the Skills page once for the loaded character." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}"/>
+                    </DockPanel>
+                    <TextBlock Text="Refunds devotion points, removes devotion bindings, refunds skill and mastery-bar points, then clears both selected masteries. Celestial-power experience is retained. Requires a living single-player character outside combat, no item-granted skills, and point totals that match the inspection." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,12"/>
+                    <CheckBox x:Name="MasteryResetAcknowledgementBox" Content="I understand this changes the loaded character and has no guaranteed rollback." Checked="MasteryResetAcknowledgementChanged" Unchecked="MasteryResetAcknowledgementChanged" Margin="0,0,0,12"/>
+                    <WrapPanel>
+                      <Button x:Name="MasteryReplaceButton" Style="{StaticResource PrimaryButton}" Content="Respec Character" IsEnabled="False" Click="PrepareMasteryReset" Margin="0,0,12,0"/>
+                      <Button x:Name="MasteryOutcomeButton" Style="{StaticResource SecondaryButton}" Content="Check Last Transaction" IsEnabled="False" Click="CheckMasteryResetOutcome"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="MasteryResetResult" Text="No reset attempted." TextWrapping="Wrap" Margin="0,12,0,0"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <TabItem Header="Blueprints">
+            <Grid Margin="0,18,0,0">
+              <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+                <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <StackPanel Margin="18"><TextBlock Text="Crafting Blueprints" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Search installed recipes and spawn a blueprint. Use it from the character's inventory to learn it." Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,5,0,12"/><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding BlueprintCountText}" Foreground="{StaticResource SecondaryText}" VerticalAlignment="Center" Margin="10,0,0,0"/><TextBox Text="{Binding BlueprintSearch, UpdateSourceTrigger=PropertyChanged}" Tag="Search blueprints" ToolTip="Search blueprints" automation:AutomationProperties.Name="Search blueprints"/></DockPanel></StackPanel>
+                  <DataGrid Grid.Row="1" ItemsSource="{Binding BlueprintsView}" SelectedItem="{Binding SelectedBlueprint}" AutoGenerateColumns="False"><DataGrid.Columns><DataGridTextColumn Header="BLUEPRINT" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="SOURCE" Binding="{Binding Source}" Width="*"/></DataGrid.Columns></DataGrid>
+                  <StackPanel Grid.Row="2" Margin="18"><TextBlock Text="{Binding SelectedBlueprint.RecordPath}" FontFamily="Cascadia Mono, Consolas" Foreground="{StaticResource SecondaryText}" FontSize="11" TextWrapping="Wrap"/><Button Style="{StaticResource PrimaryButton}" Content="Spawn Selected Blueprint" Click="SpawnBlueprint" Margin="0,12,0,0"/></StackPanel>
+                </Grid>
+              </Border>
+            </Grid>
+          </TabItem>
+
+          <TabItem Header="Quest-Token Inspector">
+            <Grid Margin="0,18,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="14"/><RowDefinition/></Grid.RowDefinitions>
+              <Border Style="{StaticResource Card}"><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding TokenCountText}" Foreground="{StaticResource SecondaryText}" VerticalAlignment="Center" Margin="12,0,0,0"/><StackPanel><TextBlock Text="Installed Quest Tokens" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Warning: Quest-token changes can permanently break quests or character progression. Change only states you understand. Search for a quest token to inspect or change its state." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,5,0,12"/><TextBox Text="{Binding TokenSearch, UpdateSourceTrigger=PropertyChanged}" Tag="Search token name or source" ToolTip="Search token name or source" automation:AutomationProperties.Name="Search token name or source"/></StackPanel></DockPanel></Border>
+              <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition Width="360"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True"><DataGrid ItemsSource="{Binding QuestTokensView}" SelectedItem="{Binding SelectedToken}" AutoGenerateColumns="False"><DataGrid.Columns><DataGridTextColumn Header="TOKEN" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="SOURCE" Binding="{Binding Source}" Width="*"/><DataGridTextColumn Header="REFERENCES" Binding="{Binding References}" Width="95"/></DataGrid.Columns></DataGrid></Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}"><StackPanel><TextBlock Text="SELECTED TOKEN" Foreground="{StaticResource Accent}" FontWeight="Bold" FontSize="11"/><TextBlock Text="{Binding SelectedToken.Name, TargetNullValue=Choose a token}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,9,0,16"/><TextBlock Text="Character State" Foreground="{StaticResource SecondaryText}"/><TextBlock Text="{Binding TokenState}" FontSize="26" FontWeight="SemiBold" Margin="0,4,0,16"/><Button Style="{StaticResource SecondaryButton}" Content="Check Token" Click="CheckQuestToken"/><Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Button Style="{StaticResource PrimaryButton}" Content="Grant Token" Tag="grant" Click="SetQuestToken" Margin="0,0,5,0"/><Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Remove Token" Tag="remove" Click="SetQuestToken" Margin="5,0,0,0"/></Grid><TextBlock Text="Changes require confirmation. Quest tokens depend on one another; back up the character before editing them." Foreground="{StaticResource SecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,16,0,0"/></StackPanel></Border>
+              </Grid>
+            </Grid>
+          </TabItem>
+
+        </TabControl>
+
+        <!-- Compatibility -->
+        <Grid x:Name="CompatibilityPage" Visibility="Collapsed">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="14"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <Border Style="{StaticResource Card}">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Text="Export-Based Patch Verification" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Required game functions are checked by name. Addresses and file checks update automatically when the game files change." Foreground="{StaticResource SecondaryText}" Margin="0,7,20,0" TextWrapping="Wrap"/></StackPanel>
+              <StackPanel Grid.Column="1" HorizontalAlignment="Right"><TextBlock Text="{Binding Compatibility.Level}" Foreground="{StaticResource Accent}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Right"/><TextBlock Text="{Binding Compatibility.VerifiedAt, StringFormat={}{0:g}}" Foreground="{StaticResource SecondaryText}" FontSize="11"/></StackPanel>
+            </Grid>
+          </Border>
+          <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+            <DataGrid ItemsSource="{Binding Symbols}" AutoGenerateColumns="False">
+              <DataGrid.Columns>
+                <DataGridCheckBoxColumn Header="OK" Binding="{Binding Found}" Width="55"/>
+                <DataGridTextColumn Header="MODULE" Binding="{Binding Module}" Width="95"/>
+                <DataGridTextColumn Header="SYMBOL" Binding="{Binding FriendlyName}" Width="1.4*"/>
+                <DataGridTextColumn Header="RVA" Binding="{Binding Rva, StringFormat=X}" Width="95"/>
+                <DataGridTextColumn Header="SECTION" Binding="{Binding Section}" Width="85"/>
+                <DataGridTextColumn Header="RESULT" Binding="{Binding Message}" Width="2*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </Border>
+        </Grid>
+
+        <!-- Settings -->
+        <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+          <Border Style="{StaticResource Card}" MaxWidth="850" HorizontalAlignment="Left">
+            <StackPanel>
+              <TextBlock Text="Game Installation" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock Text="Your Steam installation is detected automatically. Choose a folder only if the correct installation was not found." Foreground="{StaticResource SecondaryText}" Margin="0,7,0,16" TextWrapping="Wrap"/>
+              <DockPanel><Button x:Name="ChooseFolderButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Choose Folder" Click="ChooseGameFolder" Margin="12,0,0,0"/><TextBox Text="{Binding GameDirectory}" IsReadOnly="True"/></DockPanel>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" MaxWidth="850" HorizontalAlignment="Left" Margin="0,16,0,0">
+            <StackPanel>
+              <TextBlock Text="Companion Data" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock Text="Rebuild the item catalogue and refresh compatibility, quest and navigation data from the installed game files. This may take some time." Foreground="{StaticResource SecondaryText}" Margin="0,7,0,14" TextWrapping="Wrap"/>
+              <Button x:Name="ForceRefreshDataButton" Style="{StaticResource SecondaryButton}" Content="Force Refresh Data" Click="RefreshData" HorizontalAlignment="Left"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" MaxWidth="850" HorizontalAlignment="Left" Margin="0,16,0,0">
+            <StackPanel>
+              <TextBlock Text="Safety Model" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock Text="Companion does not modify game archives. Catalogue updates only read installed data. The bridge loads on demand, communicates through a local Windows pipe and runs actions on the game's update thread. It has no stealth, persistence, networking or multiplayer support. Character-changing tools can still affect saves." Foreground="{StaticResource SecondaryText}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" MaxWidth="850" HorizontalAlignment="Left" Margin="0,16,0,0">
+            <StackPanel>
+              <TextBlock Text="Bridge Lifecycle" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock Text="Companion can remove its update-thread hook and unload the bridge when closing, allowing the companion to reconnect without restarting Grim Dawn when unloading succeeds." Foreground="{StaticResource SecondaryText}" Margin="0,7,0,14" TextWrapping="Wrap"/>
+              <CheckBox x:Name="AutoUnbridgeBox" Content="Automatically Unload Bridge When Closing" IsChecked="True" Foreground="{StaticResource PrimaryText}" Checked="AutoUnbridgeChanged" Unchecked="AutoUnbridgeChanged"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" MaxWidth="850" HorizontalAlignment="Left" Margin="0,16,0,0">
+            <StackPanel>
+              <TextBlock Text="Hotkey Tones" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock Text="Nothing in the game shows whether the Movement Speed hotkey did anything, so Companion can play a short tone: rising when speed is on, falling when it is off or the game stopped it, low when assists are not available at that moment." Foreground="{StaticResource SecondaryText}" Margin="0,7,0,14" TextWrapping="Wrap"/>
+              <CheckBox x:Name="AssistHotkeySoundBox" Content="Play Tones for the Movement Speed Hotkey" IsChecked="True" Foreground="{StaticResource PrimaryText}" Click="AssistHotkeySoundChanged"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" MaxWidth="850" HorizontalAlignment="Left" Margin="0,16,0,0">
+            <StackPanel>
+              <TextBlock Text="In-Game Panel" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock Text="Shows this window inside Grim Dawn, so you can use Companion without leaving the game: every page, with the same buttons, lists and confirmations. Press the key below while playing to show or hide the panel. While the mouse is on the panel, clicks go to the panel and not to the game." Foreground="{StaticResource SecondaryText}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+              <TextBlock Text="It needs Grim Dawn 1.3.1.2 running with DirectX 11. Companion stays open behind the game: the panel shows what this window shows. Things that open a window on the desktop, such as choosing a folder or a hotkey, are done here." Foreground="{StaticResource SecondaryText}" Margin="0,8,0,14" TextWrapping="Wrap"/>
+              <CheckBox x:Name="OverlayBox" Content="Show Companion Inside the Game" IsChecked="True" Foreground="{StaticResource PrimaryText}" Click="OverlayChanged"/>
+              <TextBlock Text="Key that shows and hides the panel. Click the box and press a key; Delete removes it. Use a letter, number, F1–F12 or numpad number, alone or with Ctrl, Alt or Shift. Grim Dawn still receives the key, so choose one the game does not use." Foreground="{StaticResource SecondaryText}" Margin="0,14,0,0" TextWrapping="Wrap"/>
+              <TextBox x:Name="OverlayHotkeyBox" IsReadOnly="True" Text="F9" PreviewKeyDown="CaptureOverlayHotkey" Margin="0,10,0,0" AutomationProperties.Name="In-game panel key"/>
+              <TextBlock x:Name="OverlayHotkeyNote" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,8,0,0"/>
+              <TextBlock Text="Text Size" Foreground="{StaticResource SecondaryText}" Margin="0,14,0,0"/>
+              <DockPanel Margin="0,6,0,14">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding ElementName=OverlayScaleSlider, Path=Value, StringFormat={}{0:0}%}" Width="65" TextAlignment="Right" VerticalAlignment="Center"/>
+                <Slider x:Name="OverlayScaleSlider" Minimum="75" Maximum="200" Value="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OverlayScaleChanged" ToolTip="How large the panel's text is. The panel already follows the height of the game's picture."/>
+              </DockPanel>
+              <Button x:Name="OverlayShowButton" Style="{StaticResource SecondaryButton}" Content="Show the Panel Now" Click="ShowOverlayNow" IsEnabled="False" HorizontalAlignment="Left"/>
+              <TextBlock x:Name="OverlayStatusText" Text="Starts when you connect to the game." Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" MaxWidth="850" HorizontalAlignment="Left" Margin="0,16,0,0">
+            <StackPanel>
+              <TextBlock Text="License &amp; Notices" FontSize="19" FontWeight="SemiBold"/>
+              <TextBlock Text="MyGDAssistant is an unofficial community tool for Grim Dawn. Not affiliated with or endorsed by Crate Entertainment." Foreground="{StaticResource SecondaryText}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+              <TextBlock Text="Modified for MyGDAssistant on 18 December 2026. See COPYRIGHT.md for changes." TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="0,6,0,0"/>
+            <TextBlock Text="GPLv3 — Copyright © 2026 BunniBranch and contributors. No warranty. You may modify and redistribute this software under GPLv3." Foreground="{StaticResource SecondaryText}" Margin="0,7,0,14" TextWrapping="Wrap"/>
+              <WrapPanel>
+                <Button x:Name="ViewLicenseButton" Style="{StaticResource SecondaryButton}" Content="View License" Tag="LICENSE" Click="OpenLicenseNotice" Margin="0,0,12,0"/>
+                <Button x:Name="ThirdPartyNoticesButton" Style="{StaticResource SecondaryButton}" Content="Third-Party Notices" Tag="THIRD-PARTY-NOTICES.md" Click="OpenLicenseNotice"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+    </Grid>
+  </Grid>
+</Window>
