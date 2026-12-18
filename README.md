@@ -1,36 +1,53 @@
 <p align="center"><img src="media/compass.png" width="88" alt=""></p>
 
-# MyGDAssistant
+# MyGDAssistant — Grim Dawn companion and MCP server
 
-Find your next boss, hear that rare drop and get back to a favorite farming spot. A Windows companion for **Grim Dawn single-player**.
+Find nearby bosses on the map, hear when a specific item drops, and ask your AI assistant which gear to keep. MyGDAssistant is an open-source Windows tool for **Grim Dawn single-player**. The radar and loot alerts work without an AI client.
 
-[User guide](docs/user-guide.md) · [Build from source](docs/developer-guide.md) · [Privacy and safety](SECURITY.md) · [GPL-3.0-only](LICENSE)
+[Windows x64 builds](https://github.com/HoussemFerjaoui/MyGDAssistant/actions/workflows/build.yml) · [Setup](#install-on-windows) · [MCP for AI assistants](#grim-dawn-mcp-server) · [User guide](docs/user-guide.md) · [Safety](SECURITY.md)
 
-![Live Nearby showing ranked monsters, distance and state](media/nearby.png)
+![Grim Dawn Live Nearby list showing monster rank, distance and status](media/nearby.png)
 
-- **Live radar** puts pink diamonds on living bosses and aqua diamonds on Heroes. Press **M** to see their positions. The minimap also points toward distant sightings.
-- **Loot Alarm** watches for the gear you choose and highlights matching drops.
-- **Navigation** tracks objectives, landmarks and saved positions.
-- **Item Catalog** uses your installed game and expansions. Character tools and a local MCP server are optional.
+## Boss radar, loot alerts and navigation
+
+- **Live boss radar** marks living bosses with pink diamonds and Heroes with aqua diamonds. Follow the minimap or press **M** for the full map. Only loaded enemies can appear.
+- **Loot Alarm** sounds when a watched item drops. Pick an item in **Item Catalog** and select **Watch For This Drop**. Add a prefix or suffix to narrow the search.
+- **Quest navigation** shows objectives and landmarks. Save a bookmark to find a favorite farming spot again.
+- **Item Catalog** lets you search gear and blueprints from your installed game and expansions.
 
 <details>
-<summary>See the radar controls</summary>
+<summary>Show in-game radar settings</summary>
 
-![In-game radar settings, filters and full-map options](media/radar.png)
+![Grim Dawn radar controls for monster filters, tracking range and full-map markers](media/radar.png)
 
 </details>
 
-*Both previews use the desktop interface with fictional sample data. Live range depends on what the game has loaded.*
+*Both previews use sample data.*
 
-## Start playing
+## Install on Windows
 
-1. Back up your saves. For live radar use **Grim Dawn 1.3.1.2 x64** on Windows and the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) for x64.
-2. Extract the **entire** Windows ZIP into a fresh folder. Load a single-player character, run `MyGDAssistant.exe` and let the local catalog finish indexing.
-3. Check **Compatibility**, then **Connect to Game**. In **Navigation → In-Game Radar**, tick **Live monsters** and enable the radar. Start at 100 units.
+1. Back up your saves. Live radar and loot alerts target **Grim Dawn 1.3.1.2 x64**. Install the [x64 .NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
+2. Sign in to GitHub and open the [1.0.0 build](https://github.com/HoussemFerjaoui/MyGDAssistant/actions/runs/50373532320). Under **Artifacts**, download `MyGDAssistant-win-x64-…`. Artifacts expire, so use a [recent successful master build](https://github.com/HoussemFerjaoui/MyGDAssistant/actions/workflows/build.yml?query=branch%3Amaster+is%3Asuccess) if needed.
+3. Unzip the download. Check the Windows ZIP against `SHA256SUMS.txt`, then extract the entire `*-win-x64.zip` into a fresh folder. Run `MyGDAssistant.exe` once to index items.
+4. For live radar, load a single-player character, check **Compatibility** and choose **Connect to Game**. Open **Navigation → In-Game Radar**, tick **Live monsters** and enable the radar. Start at 100 units.
 
-The unsigned app loads a native DLL into Grim Dawn when you connect. Character changes can persist when the game saves. Try editing on a disposable character first. See the [safety notes](SECURITY.md) before enabling MCP or sharing logs.
+The app is unsigned. Connecting loads a native DLL into Grim Dawn. Character edits can persist when the game saves. Read the [safety notes](SECURITY.md) and test edits on a disposable character.
 
-## Build
+## Grim Dawn MCP server
+
+> Which boots in my inventory or personal stash are worth comparing with the ones I have equipped?
+
+With the optional **Model Context Protocol (MCP)** server, a compatible AI assistant can read your saved character, equipment, inventory, personal stash, skills and devotions. You can review a build with the game closed, without taking screenshots. Shared storage is excluded. Check the character name and `savedAt` first, because saves can lag behind play.
+
+In a Windows MCP client, add a local **stdio** server named `grim_dawn`. Set the command to the full path of `MyGDAssistant.exe` and pass `--mcp` for read-only access. For Codex CLI, adjust the path and run this in PowerShell.
+
+```powershell
+codex mcp add grim_dawn -- 'C:\Games\MyGDAssistant\MyGDAssistant.exe' --mcp
+```
+
+Restart the client and ask it to run `read_character` before comparing gear. MyGDAssistant needs no model API key. Your client may send data to its provider. See [MCP setup, JSON and TOML examples, and optional permissions](https://github.com/HoussemFerjaoui/MyGDAssistant/blob/master/docs/user-guide.md#use-a-local-mcp-client).
+
+## Build from source
 
 Use the .NET 8 SDK and Visual Studio with Desktop development with C++, Windows SDK, CMake and Ninja. Run `./scripts/build.ps1 -SkipTests` in PowerShell on Windows to create the x64 and matching source ZIPs. See the [developer guide](docs/developer-guide.md) for tests.
 
